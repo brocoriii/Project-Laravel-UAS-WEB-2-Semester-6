@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +17,8 @@ class TransactionController extends Controller
             ->orderBy('nama_barang')
             ->get();
 
-        $transactions = Transaction::latest()
+        $transactions = Transaction::with('items')
+            ->latest()
             ->get();
 
         $totalTransaksi = $transactions->count();
@@ -37,44 +39,116 @@ class TransactionController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'jumlah' => 'required|integer|min:1'
+            'items' => ['required', 'array', 'min:1', 'max:20'],
+            'items.*.product_id' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:products,id'
+            ],
+            'items.*.jumlah' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:100000'
+            ]
+        ], [
+            'items.required' => 'Tambahkan minimal satu kamera.',
+            'items.*.product_id.distinct' =>
+                'Kamera yang sama tidak boleh dipilih dua kali.'
         ]);
 
         DB::transaction(function () use ($validated) {
 
-            $product = Product::where(
-                'id',
-                $validated['product_id']
-            )->lockForUpdate()->firstOrFail();
+            $items = collect($validated['items']);
 
-            $jumlah = (int) $validated['jumlah'];
+            $productIds = $items
+                ->pluck('product_id')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values();
 
-            if ($product->stok < $jumlah) {
-                throw ValidationException::withMessages([
-                    'jumlah' => 'Stok kamera tidak mencukupi. Stok tersedia: '
-                        . $product->stok
-                ]);
+            // Kunci produk untuk mencegah konflik stok.
+            $products = Product::whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $detailItems = [];
+
+            $totalJumlah = 0;
+            $totalHarga = 0;
+
+            foreach ($items as $item) {
+
+                $productId = (int) $item['product_id'];
+                $jumlah = (int) $item['jumlah'];
+
+                $product = $products->get($productId);
+
+                if (!$product) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Salah satu kamera tidak ditemukan.'
+                    ]);
+                }
+
+                if ($product->stok < $jumlah) {
+                    throw ValidationException::withMessages([
+                        'items' =>
+                            'Stok ' . $product->nama_barang .
+                            ' tidak mencukupi. Tersedia: ' .
+                            $product->stok . ' unit.'
+                    ]);
+                }
+
+                $hargaSatuan = (int) $product->harga;
+                $subtotal = $hargaSatuan * $jumlah;
+
+                $detailItems[] = [
+                    'product_id' => $product->id,
+                    'nama_kamera' => $product->nama_barang,
+                    'jumlah' => $jumlah,
+                    'harga_satuan' => $hargaSatuan,
+                    'subtotal' => $subtotal
+                ];
+
+                $totalJumlah += $jumlah;
+                $totalHarga += $subtotal;
             }
 
-            $hargaSatuan = (int) $product->harga;
+            $first = $detailItems[0];
 
-            $totalHarga = $hargaSatuan * $jumlah;
-
-            Transaction::create([
-                'product_id' => $product->id,
-                'nama_kamera' => $product->nama_barang,
-                'jumlah' => $jumlah,
-                'harga_satuan' => $hargaSatuan,
+            // Header transaksi tetap menggunakan struktur lama.
+            $transaction = Transaction::create([
+                'product_id' => $first['product_id'],
+                'nama_kamera' => count($detailItems) > 1
+                    ? 'Transaksi Multiple Kamera'
+                    : $first['nama_kamera'],
+                'jumlah' => $totalJumlah,
+                'harga_satuan' => $first['harga_satuan'],
                 'total_harga' => $totalHarga
             ]);
 
-            $product->decrement('stok', $jumlah);
+            foreach ($detailItems as $detail) {
 
-        });
+                TransactionItem::create([
+                    'transaction_id' => $transaction->id,
+                    ...$detail
+                ]);
+
+                $products
+                    ->get($detail['product_id'])
+                    ->decrement('stok', $detail['jumlah']);
+            }
+
+        }, 3);
 
         return redirect()
             ->route('transactions.index')
-            ->with('success', 'Transaksi kamera berhasil disimpan!');
+            ->with(
+                'success',
+                'Transaksi multiple kamera berhasil disimpan!'
+            );
     }
 }

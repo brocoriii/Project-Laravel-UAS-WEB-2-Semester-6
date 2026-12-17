@@ -43,7 +43,7 @@ Route::post('/logout', [
 
 Route::middleware('auth')->group(function () {
 
-    // DATA KAMERA
+    // DASHBOARD KAMERA
 
     Route::get('/products', [
         ProductController::class,
@@ -91,7 +91,7 @@ Route::middleware('auth')->group(function () {
     ])->name('transactions.index');
 
 
-    // SIMPAN TRANSAKSI
+    // SIMPAN TRANSAKSI MULTIPLE
 
     Route::post('/transactions', [
         TransactionController::class,
