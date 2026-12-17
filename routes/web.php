@@ -1,14 +1,27 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TransactionController;
 
+
+// HALAMAN UTAMA
+
 Route::get('/', function () {
+
+    if (Auth::check()) {
+        return redirect()->route('products.index');
+    }
+
     return redirect()->route('login');
+
 });
+
+
+// LOGIN
 
 Route::middleware('guest')->group(function () {
 
@@ -24,10 +37,16 @@ Route::middleware('guest')->group(function () {
 
 });
 
+
+// LOGOUT
+
 Route::post('/logout', [
     AuthController::class,
     'logout'
 ])->middleware('auth')->name('logout');
+
+
+// HALAMAN YANG WAJIB LOGIN
 
 Route::middleware('auth')->group(function () {
 
@@ -38,12 +57,14 @@ Route::middleware('auth')->group(function () {
         'index'
     ])->name('products.index');
 
+
     // TAMBAH KAMERA
 
     Route::post('/products', [
         ProductController::class,
         'store'
     ])->name('products.store');
+
 
     // EDIT KAMERA
 
@@ -52,6 +73,7 @@ Route::middleware('auth')->group(function () {
         'update'
     ])->name('products.update');
 
+
     // HAPUS KAMERA
 
     Route::delete('/products/{id}', [
@@ -59,12 +81,14 @@ Route::middleware('auth')->group(function () {
         'destroy'
     ])->name('products.destroy');
 
-    // PDF INVENTARIS KAMERA
+
+    // PDF INVENTARIS
 
     Route::get('/products/pdf', [
         ProductController::class,
         'pdf'
     ])->name('products.pdf');
+
 
     // HALAMAN TRANSAKSI
 
@@ -73,14 +97,16 @@ Route::middleware('auth')->group(function () {
         'index'
     ])->name('transactions.index');
 
-    // SIMPAN MULTIPLE TRANSACTION
+
+    // SIMPAN TRANSAKSI MULTIPLE
 
     Route::post('/transactions', [
         TransactionController::class,
         'store'
     ])->name('transactions.store');
 
-    // DOWNLOAD PDF TRANSAKSI
+
+    // PDF TRANSAKSI
 
     Route::get('/transactions/pdf', [
         TransactionController::class,
