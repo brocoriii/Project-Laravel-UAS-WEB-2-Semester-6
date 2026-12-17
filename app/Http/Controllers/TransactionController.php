@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,22 +41,20 @@ class TransactionController extends Controller
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:20'],
+
             'items.*.product_id' => [
                 'required',
                 'integer',
                 'distinct',
                 'exists:products,id'
             ],
+
             'items.*.jumlah' => [
                 'required',
                 'integer',
                 'min:1',
                 'max:100000'
             ]
-        ], [
-            'items.required' => 'Tambahkan minimal satu kamera.',
-            'items.*.product_id.distinct' =>
-                'Kamera yang sama tidak boleh dipilih dua kali.'
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -68,7 +67,6 @@ class TransactionController extends Controller
                 ->sort()
                 ->values();
 
-            // Kunci produk untuk mencegah konflik stok.
             $products = Product::whereIn('id', $productIds)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -89,7 +87,7 @@ class TransactionController extends Controller
 
                 if (!$product) {
                     throw ValidationException::withMessages([
-                        'items' => 'Salah satu kamera tidak ditemukan.'
+                        'items' => 'Kamera tidak ditemukan.'
                     ]);
                 }
 
@@ -119,12 +117,13 @@ class TransactionController extends Controller
 
             $first = $detailItems[0];
 
-            // Header transaksi tetap menggunakan struktur lama.
             $transaction = Transaction::create([
                 'product_id' => $first['product_id'],
+
                 'nama_kamera' => count($detailItems) > 1
                     ? 'Transaksi Multiple Kamera'
                     : $first['nama_kamera'],
+
                 'jumlah' => $totalJumlah,
                 'harga_satuan' => $first['harga_satuan'],
                 'total_harga' => $totalHarga
@@ -148,7 +147,34 @@ class TransactionController extends Controller
             ->route('transactions.index')
             ->with(
                 'success',
-                'Transaksi multiple kamera berhasil disimpan!'
+                'Transaksi berhasil disimpan!'
             );
+    }
+
+    // DOWNLOAD LAPORAN TRANSAKSI PDF
+
+    public function pdf()
+    {
+        $transactions = Transaction::with('items')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $totalTransaksi = $transactions->count();
+
+        $totalTerjual = $transactions->sum('jumlah');
+
+        $totalPendapatan = $transactions->sum('total_harga');
+
+        $pdf = Pdf::loadView('transactions.pdf', [
+            'transactions' => $transactions,
+            'totalTransaksi' => $totalTransaksi,
+            'totalTerjual' => $totalTerjual,
+            'totalPendapatan' => $totalPendapatan
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download(
+            'Laporan-Transaksi-MakmurJaya-' .
+            date('Y-m-d') . '.pdf'
+        );
     }
 }

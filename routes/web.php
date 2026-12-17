@@ -6,15 +6,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TransactionController;
 
-
-// HALAMAN UTAMA
-
 Route::get('/', function () {
-    return redirect('/login');
+    return redirect()->route('login');
 });
-
-
-// LOGIN
 
 Route::middleware('guest')->group(function () {
 
@@ -30,16 +24,10 @@ Route::middleware('guest')->group(function () {
 
 });
 
-
-// LOGOUT
-
 Route::post('/logout', [
     AuthController::class,
     'logout'
 ])->middleware('auth')->name('logout');
-
-
-// HALAMAN YANG WAJIB LOGIN
 
 Route::middleware('auth')->group(function () {
 
@@ -50,14 +38,12 @@ Route::middleware('auth')->group(function () {
         'index'
     ])->name('products.index');
 
-
     // TAMBAH KAMERA
 
     Route::post('/products', [
         ProductController::class,
         'store'
     ])->name('products.store');
-
 
     // EDIT KAMERA
 
@@ -66,7 +52,6 @@ Route::middleware('auth')->group(function () {
         'update'
     ])->name('products.update');
 
-
     // HAPUS KAMERA
 
     Route::delete('/products/{id}', [
@@ -74,14 +59,12 @@ Route::middleware('auth')->group(function () {
         'destroy'
     ])->name('products.destroy');
 
-
-    // EXPORT PDF
+    // PDF INVENTARIS KAMERA
 
     Route::get('/products/pdf', [
         ProductController::class,
         'pdf'
     ])->name('products.pdf');
-
 
     // HALAMAN TRANSAKSI
 
@@ -90,12 +73,18 @@ Route::middleware('auth')->group(function () {
         'index'
     ])->name('transactions.index');
 
-
-    // SIMPAN TRANSAKSI MULTIPLE
+    // SIMPAN MULTIPLE TRANSACTION
 
     Route::post('/transactions', [
         TransactionController::class,
         'store'
     ])->name('transactions.store');
+
+    // DOWNLOAD PDF TRANSAKSI
+
+    Route::get('/transactions/pdf', [
+        TransactionController::class,
+        'pdf'
+    ])->name('transactions.pdf');
 
 });

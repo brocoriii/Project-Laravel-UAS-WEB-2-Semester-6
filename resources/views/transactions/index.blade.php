@@ -46,6 +46,7 @@
             border-bottom: none;
         }
     </style>
+
 </head>
 
 <body class="min-h-screen">
@@ -82,17 +83,13 @@
 
                 <a href="{{ route('products.index') }}"
                    class="text-slate-400 hover:text-blue-400">
-
                     Kamera
-
                 </a>
 
                 <a href="{{ route('transactions.index') }}"
                    class="text-blue-400 font-bold
                           border-b-2 border-blue-500 pb-2">
-
                     Transaksi
-
                 </a>
 
                 <span class="text-sm text-slate-400">
@@ -109,9 +106,7 @@
                                    border border-red-500/30
                                    hover:bg-red-500 hover:text-white
                                    px-4 py-2 rounded-xl">
-
                         Logout
-
                     </button>
 
                 </form>
@@ -126,21 +121,40 @@
 
         <!-- HEADER -->
 
-        <div class="mb-8">
+        <div class="mb-8 flex flex-wrap justify-between
+                    items-center gap-5">
 
-            <span class="text-blue-400 text-sm font-semibold">
-                PENJUALAN KAMERA
-            </span>
+            <div>
 
-            <h2 class="text-3xl md:text-4xl font-bold mt-2">
-                Transaksi
-                <span class="text-blue-400">Multiple Kamera</span>
-            </h2>
+                <span class="text-blue-400 text-sm font-semibold">
+                    PENJUALAN KAMERA
+                </span>
 
-            <p class="text-slate-400 mt-3">
-                Pilih beberapa kamera dalam satu transaksi.
-                Stok akan berkurang secara otomatis.
-            </p>
+                <h2 class="text-3xl md:text-4xl font-bold mt-2">
+                    Transaksi
+                    <span class="text-blue-400">
+                        Multiple Kamera
+                    </span>
+                </h2>
+
+                <p class="text-slate-400 mt-3">
+                    Kelola penjualan beberapa kamera
+                    dalam satu transaksi.
+                </p>
+
+            </div>
+
+            <!-- TOMBOL PDF BARU -->
+
+            <a href="{{ route('transactions.pdf') }}"
+               class="inline-flex items-center gap-2
+                      bg-rose-600 hover:bg-rose-500
+                      text-white px-6 py-3 rounded-xl
+                      font-semibold shadow-lg transition">
+
+                📄 Download Laporan PDF
+
+            </a>
 
         </div>
 
@@ -148,7 +162,8 @@
 
         @if(session('success'))
 
-            <div class="bg-green-500/10 border border-green-500/30
+            <div class="bg-green-500/10
+                        border border-green-500/30
                         text-green-400 p-4 rounded-xl mb-6">
 
                 ✅ {{ session('success') }}
@@ -252,7 +267,6 @@
                             text-yellow-300 rounded-xl p-4 mb-5">
 
                     Tidak ada kamera dengan stok tersedia.
-                    Tambahkan atau perbarui stok melalui menu Kamera.
 
                 </div>
 
@@ -265,23 +279,16 @@
 
                 @csrf
 
-                <!-- HEADER KOLOM -->
-
                 <div class="hidden md:grid grid-cols-12 gap-3
                             text-slate-400 text-xs uppercase
                             font-semibold mb-3 px-2">
 
                     <div class="col-span-6">Kamera</div>
-
                     <div class="col-span-2">Jumlah</div>
-
                     <div class="col-span-3 text-right">Subtotal</div>
-
                     <div class="col-span-1"></div>
 
                 </div>
-
-                <!-- DAFTAR ITEM -->
 
                 <div id="itemContainer" class="space-y-3"></div>
 
@@ -342,8 +349,6 @@
                    class="text-red-400 text-sm mt-3"
                    aria-live="polite"></p>
 
-                <!-- SIMPAN -->
-
                 <button
                     type="submit"
                     id="saveButton"
@@ -361,19 +366,35 @@
 
         </div>
 
-        <!-- RIWAYAT -->
+        <!-- RIWAYAT TRANSAKSI -->
 
         <div class="glass rounded-2xl overflow-hidden shadow-xl">
 
-            <div class="p-6 border-b border-slate-700">
+            <div class="p-6 border-b border-slate-700
+                        flex flex-wrap justify-between
+                        items-center gap-4">
 
-                <h3 class="text-xl font-bold text-white">
-                    📋 Riwayat Transaksi
-                </h3>
+                <div>
 
-                <p class="text-slate-400 text-sm mt-2">
-                    Riwayat penjualan single maupun multiple kamera.
-                </p>
+                    <h3 class="text-xl font-bold text-white">
+                        📋 Riwayat Transaksi
+                    </h3>
+
+                    <p class="text-slate-400 text-sm mt-2">
+                        Daftar seluruh transaksi penjualan kamera.
+                    </p>
+
+                </div>
+
+                <a href="{{ route('transactions.pdf') }}"
+                   class="bg-red-500/15 hover:bg-red-500
+                          text-red-400 hover:text-white
+                          border border-red-500/30
+                          px-4 py-2 rounded-xl transition">
+
+                    📥 Export PDF
+
+                </a>
 
             </div>
 
@@ -386,22 +407,10 @@
                         <tr>
 
                             <th class="p-4 text-left">No</th>
-
-                            <th class="p-4 text-left">
-                                Detail Kamera
-                            </th>
-
-                            <th class="p-4 text-left">
-                                Total Unit
-                            </th>
-
-                            <th class="p-4 text-left">
-                                Total Harga
-                            </th>
-
-                            <th class="p-4 text-left">
-                                Tanggal
-                            </th>
+                            <th class="p-4 text-left">Detail Kamera</th>
+                            <th class="p-4 text-left">Total Unit</th>
+                            <th class="p-4 text-left">Total Harga</th>
+                            <th class="p-4 text-left">Tanggal</th>
 
                         </tr>
 
@@ -423,12 +432,10 @@
 
                                         @foreach($transaction->items as $item)
 
-                                            <div class="mb-3 last:mb-0">
+                                            <div class="mb-3">
 
                                                 <p class="font-semibold text-white">
-
                                                     📷 {{ $item->nama_kamera }}
-
                                                 </p>
 
                                                 <p class="text-xs text-slate-400 mt-1">
@@ -458,12 +465,8 @@
 
                                     @else
 
-                                        <!-- TRANSAKSI LAMA -->
-
                                         <p class="font-semibold text-white">
-
                                             📷 {{ $transaction->nama_kamera }}
-
                                         </p>
 
                                         <p class="text-xs text-slate-400 mt-1">
@@ -530,11 +533,12 @@
 
     </main>
 
-    <!-- TEMPLATE BARIS TRANSAKSI -->
+    <!-- TEMPLATE MULTIPLE ITEM -->
 
     <template id="itemTemplate">
 
-        <div class="item-row bg-slate-800/70 border border-slate-700
+        <div class="item-row bg-slate-800/70
+                    border border-slate-700
                     rounded-xl p-4">
 
             <div class="grid grid-cols-1 md:grid-cols-12
@@ -824,7 +828,6 @@
                 return;
             }
 
-            // Nama input disusun ulang untuk konsistensi.
             getRows().forEach((row, index) => {
 
                 row.querySelector('.camera-select').name =
@@ -839,7 +842,6 @@
             saveButton.textContent = 'Menyimpan...';
         });
 
-        // Baris pertama otomatis tersedia.
         addItem();
 
     </script>
